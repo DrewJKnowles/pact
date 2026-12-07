@@ -26,6 +26,20 @@ function pepper(): string {
   return secret;
 }
 
+/**
+ * An env password is applied only while the account has no hash.
+ * A password set later, including by `npm run password`, is left alone.
+ */
+export function initialPasswordToSet(
+  existingHash: string | null | undefined,
+  envPassword: string | undefined,
+): string | undefined {
+  if (existingHash) return undefined;
+  const password = envPassword?.trim() ?? "";
+  if (!password) return undefined;
+  return password;
+}
+
 export function passwordProblem(password: string): string | null {
   if (password.length < 10) return "Use at least 10 characters.";
   if (password.length > 200) return "That password is too long.";

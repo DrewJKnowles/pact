@@ -3,14 +3,19 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { getPool } from "../src/lib/db/client";
 
-async function main() {
+export async function applyMigrations() {
   const pool = getPool();
-  await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
-  await pool.end();
-  console.log("Migrations applied.");
+  try {
+    await migrate(drizzle(pool), { migrationsFolder: "./drizzle" });
+    console.log("Migrations applied.");
+  } finally {
+    await pool.end();
+  }
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
-});
+if (process.argv[1]?.split(/[/\\]/).pop() === "migrate.ts") {
+  applyMigrations().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  });
+}

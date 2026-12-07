@@ -10,7 +10,7 @@ export const REACTION_KINDS = [
 export type ReactionKind = (typeof REACTION_KINDS)[number]["id"];
 
 export function appTimeZone(): string {
-  return process.env.APP_TIMEZONE?.trim() || "America/New_York";
+  return process.env.APP_TIMEZONE?.trim() || "America/Vancouver";
 }
 
 export function isReactionKind(value: string): value is ReactionKind {

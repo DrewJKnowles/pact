@@ -26,10 +26,10 @@ DATABASE_URL=postgres://pact:pact@127.0.0.1:5432/pact
 AUTH_SECRET=  # openssl rand -base64 32
 DREW_PASSWORD=
 KAREEM_PASSWORD=
-APP_TIMEZONE=America/New_York
+APP_TIMEZONE=America/Vancouver
 ```
 
-Set both passwords (10 characters or more) before the first seed, or set them after with the password command. Generate `AUTH_SECRET` once and leave it. Changing it later makes every stored password fail until you set them again.
+Set both passwords (10 characters or more) before the first seed, or set them after with the password command. Generate `AUTH_SECRET` once and leave it. Changing it later makes every stored password fail until you set them again. Weeks start on Monday in `APP_TIMEZONE`, which defaults to `America/Vancouver`.
 
 ```bash
 npm install
@@ -44,7 +44,7 @@ The seed creates the two people and two goals. It does **not** create check-ins.
 
 ### Set or change a password
 
-Either put `DREW_PASSWORD` and `KAREEM_PASSWORD` in the environment and run `npm run db:seed` again (only a variable that is set overwrites that password), or:
+`npm run db:seed` writes `DREW_PASSWORD` or `KAREEM_PASSWORD` only when that account has no password yet. Once a password is stored, another seed leaves it alone.
 
 ```bash
 npm run password -- Drew 'a long password'
@@ -69,46 +69,41 @@ Without `BLOB_READ_WRITE_TOKEN`, uploaded images are stored in `data/uploads` (g
 
 ## Deploy on Vercel
 
-The app is a Next.js App Router project. The build does not need the database to be migrated first. The first request does.
+The production build migrates the database and runs the seed before `next build`. A laptop does not need to run `db:migrate` or `db:seed` against Neon. The seed is safe to run on every production deploy: it will not insert a second copy of the users or the starter goals, and it sets `DREW_PASSWORD` / `KAREEM_PASSWORD` only when that account has no password yet. Changing a password with `npm run password` (or on the profile page) survives the next deploy.
 
-1. Push this repo and import it as a Vercel project (Framework preset: Next.js). Leave the build command as `npm run build`.
+Preview builds and local `npm run build` skip the database step. Only `VERCEL_ENV=production` runs it, so a preview that can see the production `DATABASE_URL` does not write to that database.
 
-2. **Postgres.** In the Vercel dashboard, open Storage → Marketplace → **Neon**, or from a linked checkout run `vercel integration add neon`. Use the **pooled** connection string (the host contains `-pooler`) as `DATABASE_URL`. The app uses `@neondatabase/serverless` over HTTP when the host is Neon, and `pg` for local Postgres. Migrations use `pg` against the same URL, which is why it should be the pooled string.
+1. Import the repo as a Vercel project (Framework preset: Next.js). Leave the build command as `npm run build`.
+
+2. **Postgres.** In the Vercel dashboard, open Storage → Marketplace → **Neon**, or from a linked checkout run `vercel integration add neon`. Use the **pooled** connection string (the host contains `-pooler`) as `DATABASE_URL`. The app uses `@neondatabase/serverless` over HTTP when the host is Neon, and `pg` for local Postgres and for migrations. The pooled string works for both.
 
 3. **Blob.** Create a **private** Blob store and connect it to the project so `BLOB_READ_WRITE_TOKEN` is set. Goal photos and avatars are uploaded with `access: "private"` and only streamed back through `/api/media/[id]` after a session check. If the token is missing, uploads stay on local disk, which does not persist on Vercel.
 
-4. **Environment variables** (Production, and Preview if you use it):
+4. **Environment variables** on Production. They must be available to the **build**, not only to runtime, because that is when migrate and seed run.
 
    | Name | Required | Notes |
    | --- | --- | --- |
    | `DATABASE_URL` | yes | Pooled Neon URL. Often set by the Marketplace install. |
-   | `AUTH_SECRET` | yes | `openssl rand -base64 32`. Set before seeding passwords. Do not rotate it casually. |
-   | `DREW_PASSWORD` | for first seed | At least 10 characters. Or omit and use the password script. |
-   | `KAREEM_PASSWORD` | for first seed | Same. |
-   | `APP_TIMEZONE` | no | Defaults to `America/New_York`. Weeks start on Monday in this zone. |
-   | `BLOB_READ_WRITE_TOKEN` | yes, for uploads | From the private Blob store. |
+   | `AUTH_SECRET` | yes | `openssl rand -base64 32`. Required to hash the initial passwords. Do not rotate it casually. |
+   | `DREW_PASSWORD` | for the first deploy | At least 10 characters. Ignored once Drew has a password. |
+   | `KAREEM_PASSWORD` | for the first deploy | Same. |
+   | `APP_TIMEZONE` | no | Defaults to `America/Vancouver`. Weeks start on Monday in this zone. |
+   | `BLOB_READ_WRITE_TOKEN` | yes, for uploads | From the private Blob store. Runtime is enough for this one. |
 
-   Do not set `BETTER_AUTH_URL` or an email provider. There is no email login.
+   There is no email login.
 
-   Preview deployments should get their own `DATABASE_URL` if you don't want them writing the production log. `AUTH_SECRET` can be shared or separate; passwords only match the secret they were hashed with.
+5. Deploy. The build applies `drizzle/` and seeds Drew, Kareem, and the two goals when they are missing. Open the production URL and sign in.
 
-5. Deploy once so the project exists, then from your machine (with `.env.local` pointing at the **Neon** URL, not localhost):
+If you left the password variables empty, the accounts exist but cannot sign in until you set them. Point `.env.local` at the Neon URL and run:
 
-   ```bash
-   npm run db:migrate
-   npm run db:seed
-   ```
+```bash
+npm run password -- Drew '...'
+npm run password -- Kareem '...'
+```
 
-   If you left the password variables empty, set them against that same URL:
+The next production deploy will see the stored hashes and leave them in place.
 
-   ```bash
-   npm run password -- Drew '...'
-   npm run password -- Kareem '...'
-   ```
-
-6. Open the production URL. Sign in as Drew or Kareem. Replace the line drawings on each goal with the real watch and car photos. Avatars are on the profile page.
-
-Kareem's email is not needed. Nothing else is waiting on a third party except the Neon database, the Blob store, and the two passwords Drew chooses.
+Kareem's email is not needed. You still choose the two passwords, and the project still needs Neon and a private Blob store.
 
 ## What the seed contains
 
@@ -125,4 +120,4 @@ Only one goal can be active. Marking the active goal achieved can start the next
 npm test
 ```
 
-Covers progress percent, the rule that the goal unlocks only when both people hit the target, the pace line, streaks (including a week that is still open), lockout, and week boundaries in `America/New_York`.
+Covers progress percent, the rule that the goal unlocks only when both people hit the target, the pace line, streaks (including a week that is still open), lockout, the Vancouver default timezone, and week boundaries in `America/Vancouver` and `America/New_York`.

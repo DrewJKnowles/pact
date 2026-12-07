@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { hashPassword, passwordProblem, verifyPassword } from "./passwords";
+import { hashPassword, initialPasswordToSet, passwordProblem, verifyPassword } from "./passwords";
 
 const ORIGINAL = process.env.AUTH_SECRET;
 
@@ -16,5 +16,13 @@ describe("passwords", () => {
     expect(await verifyPassword("wrong-horse-1", hash)).toBe(false);
     expect(passwordProblem("short")).toBeTruthy();
     expect(passwordProblem("long-enough-password")).toBeNull();
+  });
+
+  it("fills a missing password and never replaces one that is already stored", () => {
+    expect(initialPasswordToSet(null, "  long-enough  ")).toBe("long-enough");
+    expect(initialPasswordToSet(undefined, "long-enough")).toBe("long-enough");
+    expect(initialPasswordToSet(null, "   ")).toBeUndefined();
+    expect(initialPasswordToSet(null, undefined)).toBeUndefined();
+    expect(initialPasswordToSet("scrypt$already$set", "brand-new-password")).toBeUndefined();
   });
 });
