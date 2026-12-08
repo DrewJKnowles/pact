@@ -29,7 +29,7 @@ KAREEM_PASSWORD=
 APP_TIMEZONE=America/Vancouver
 ```
 
-Set both passwords (10 characters or more) before the first seed, or set them after with the password command. Generate `AUTH_SECRET` once and leave it. Changing it later makes every stored password fail until you set them again. Weeks start on Monday in `APP_TIMEZONE`, which defaults to `America/Vancouver`.
+Set both passwords (6 characters or more) before the first seed, or set them after with the password command. Generate `AUTH_SECRET` once and leave it. Changing it later makes every stored password fail until you set them again. Weeks start on Monday in `APP_TIMEZONE`, which defaults to `America/Vancouver`.
 
 ```bash
 npm install
@@ -85,7 +85,7 @@ Preview builds and local `npm run build` skip the database step. Only `VERCEL_EN
    | --- | --- | --- |
    | `DATABASE_URL` | yes | Pooled Neon URL. Often set by the Marketplace install. |
    | `AUTH_SECRET` | yes | `openssl rand -base64 32`. Required to hash the initial passwords. Do not rotate it casually. |
-   | `DREW_PASSWORD` | for the first deploy | At least 10 characters. Ignored once Drew has a password. |
+   | `DREW_PASSWORD` | for the first deploy | At least 6 characters. Ignored once Drew has a password. |
    | `KAREEM_PASSWORD` | for the first deploy | Same. |
    | `APP_TIMEZONE` | no | Defaults to `America/Vancouver`. Weeks start on Monday in this zone. |
    | `BLOB_READ_WRITE_TOKEN` | yes, for uploads | From the private Blob store. Runtime is enough for this one. |

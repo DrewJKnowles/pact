@@ -23,7 +23,7 @@ export function ProfileForm({ name, loginName }: { name: string; loginName: stri
         <Field label="Current password" hint="Only needed if you're changing it.">
           <Input name="currentPassword" type="password" autoComplete="current-password" className="h-11 px-3 text-base" />
         </Field>
-        <Field label="New password" hint="At least 10 characters.">
+        <Field label="New password" hint="At least 6 characters.">
           <Input name="nextPassword" type="password" autoComplete="new-password" className="h-11 px-3 text-base" />
         </Field>
       </div>
